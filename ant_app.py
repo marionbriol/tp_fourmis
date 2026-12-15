@@ -2,6 +2,98 @@ import flet as ft
 import random
 import math
 
+class AntColony:
+    def __init__(self, distances, n_ants, n_best, n_iterations, decay, alpha=1, beta=2):
+        self.distances = distances
+        self.n_ants = n_ants
+        self.n_best = n_best
+        self.n_iterations = n_iterations
+        self.decay = decay
+        self.alpha = alpha
+        self.beta = beta
+        n = len(distances)
+        self.pheromones = [[1.0 for i in range(n)]for i in range(n)]
+        self.best_path = None
+        self.best_distance = float('inf')
+        self.all_cities = range(len(distances))
+
+
+    def compute_path_distance(self, path):
+        distance = 0
+        n = len(self.distances)
+        for i in range(n-1):
+            distance += self.distances[path[i+1]][path[i]]
+        distance += self.distances[path[n-1][0]]
+        return distance
+
+    def generate_one_path(self):
+        path = [random.randint(0, len(self.distances))-1]
+
+        while len(path) < len(self.distances):
+            proba = self.compute_move_probabilities(path)
+            city = self.choose_next_city(proba)
+            path.append(city)
+        return(path, self.compute_path_distance(path))
+
+
+    def generate_all_paths(self):
+
+        return [self.generate_one_path() for i in range(self.n_ants)]
+
+
+    def compute_move_probabilities(self, path):
+        proba = []
+        last_city = path[-1]
+        for city in self.all_cities:
+            if city in path:
+                proba.append(0)
+            else:
+                p = (self.pheromones[city]**self.alpha)/(self.distances[city][last_city]**self.beta)
+                proba.append(p)
+        total = sum(proba)
+        if total>0:
+            return [p/total for p in proba]
+        else:
+            return [0 for i in range(len(proba))]
+
+
+    def choose_next_city(self, proba):
+        niveau = random.random()
+        total = 0
+
+        for i in range(len(proba)):
+            total += proba[i]
+            if total >= niveau:
+                return i
+        return len(proba)-1
+
+
+    def deposit_pheromones(self, all_paths):
+        triee = sorted(all_paths)
+        best = [triee[i] for i in range(self.n_best)]
+        Q = 100
+        for chemin in best:
+            distance = self.compute_path_distance(chemin)
+            for index, node in enumerate(chemin):
+                dst = path[(index+1)%n]
+                self.pheromones[node][dst] += Q/distance
+                self.pheromones[dst][node] += Q/distance
+
+
+    def evaporate_pheromones(self):
+        m = len(self.pheromones)
+        for i in range(m):
+            for j in range(m):
+                self.pheromones[i][j] *= self.decay
+
+
+    def run(self, update_callback, stop_event):
+        
+
+
+
+
+
 def main(page: ft.Page):
     page.title = "Ant Colony Algorithm"
     page.theme_mode = ft.ThemeMode.LIGHT
